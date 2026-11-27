@@ -1,0 +1,6 @@
+{
+  "name": "Prussian Light — 3D Cyanotype Gallery",
+  "description": "Contemporary 3D virtual art gallery showcasing a handmade cyanotype photography exhibition.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

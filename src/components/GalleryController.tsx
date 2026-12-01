@@ -4,6 +4,21 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { INITIAL_WELCOME_CAMERA } from '../data/artworksData';
 import { resolvePlayerCollision } from '../three/galleryGeometry';
+import { JoystickVector } from './MobileJoystick';
+
+export function getResponsiveDefaultFov(): number {
+  if (typeof window === 'undefined') return 50;
+  if (window.innerWidth < 768) {
+    return window.innerHeight > window.innerWidth ? 70 : 62;
+  }
+  return 50;
+}
+
+function getViewportBucket(): 'portrait-mobile' | 'landscape-mobile' | 'desktop' {
+  if (typeof window === 'undefined') return 'desktop';
+  if (window.innerWidth >= 768) return 'desktop';
+  return window.innerHeight > window.innerWidth ? 'portrait-mobile' : 'landscape-mobile';
+}
 
 export interface CameraTarget {
   position: [number, number, number];
@@ -22,6 +37,7 @@ interface GalleryControllerProps {
   paused?: boolean;
   cameraTarget: CameraTarget | null;
   cameraPoseRef: MutableRefObject<CameraPoseSnapshot>;
+  joystickRef?: MutableRefObject<JoystickVector>;
   onManualMove?: () => void;
 }
 
@@ -57,9 +73,11 @@ export function GalleryController({
   paused = false,
   cameraTarget,
   cameraPoseRef,
+  joystickRef,
   onManualMove,
 }: GalleryControllerProps) {
   const { camera, gl, scene } = useThree();
+  const initialFov = getResponsiveDefaultFov();
 
   // Studio environment reflections (RoomEnvironment)
   useEffect(() => {
@@ -82,8 +100,8 @@ export function GalleryController({
     pitch: 0,
     targetYaw: 0,
     targetPitch: 0,
-    fov: 56,
-    targetFov: 56,
+    fov: initialFov,
+    targetFov: initialFov,
     isDragging: false,
     lastPointerX: 0,
     lastPointerY: 0,
@@ -95,6 +113,8 @@ export function GalleryController({
   const keysRef = useRef<Record<string, boolean>>({});
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchDistRef = useRef<number | null>(null);
+  const wasJoystickActiveRef = useRef(false);
+  const lastBucketRef = useRef(getViewportBucket());
 
   useEffect(() => {
     const { yaw, pitch } = computeYawPitchFromLookAt(
@@ -106,6 +126,13 @@ export function GalleryController({
     stateRef.current.pitch = pitch;
     stateRef.current.targetYaw = yaw;
     stateRef.current.targetPitch = pitch;
+
+    const perspCam = camera as THREE.PerspectiveCamera;
+    const responsiveFov = getResponsiveDefaultFov();
+    stateRef.current.fov = responsiveFov;
+    stateRef.current.targetFov = responsiveFov;
+    perspCam.fov = responsiveFov;
+    perspCam.updateProjectionMatrix();
 
     camera.position.copy(stateRef.current.pos);
     _euler.set(pitch, yaw, 0, 'YXZ');
@@ -171,6 +198,15 @@ export function GalleryController({
     };
 
     const dom = gl.domElement;
+    dom.style.touchAction = 'none';
+
+    const onResize = () => {
+      const nextBucket = getViewportBucket();
+      if (nextBucket !== lastBucketRef.current) {
+        lastBucketRef.current = nextBucket;
+        stateRef.current.targetFov = getResponsiveDefaultFov();
+      }
+    };
 
     const getPinchDistance = (): number | null => {
       if (pointersRef.current.size !== 2) return null;
@@ -199,15 +235,15 @@ export function GalleryController({
         pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
 
-      // Two-finger pinch zoom on mobile iOS/Android
+      // Two-finger pinch zoom on mobile iOS/Android (FOV 45..80)
       if (pointersRef.current.size === 2) {
         const dist = getPinchDistance();
         if (dist !== null && pinchDistRef.current !== null) {
           const deltaDist = dist - pinchDistRef.current;
           stateRef.current.targetFov = THREE.MathUtils.clamp(
-            stateRef.current.targetFov - deltaDist * 0.08,
-            38,
-            68,
+            stateRef.current.targetFov - deltaDist * 0.095,
+            45,
+            80,
           );
           pinchDistRef.current = dist;
         }
@@ -225,7 +261,7 @@ export function GalleryController({
         stateRef.current.rotTransition = null;
       }
 
-      const sensitivity = e.pointerType === 'touch' ? 0.0036 : 0.0028;
+      const sensitivity = e.pointerType === 'touch' ? 0.0038 : 0.0028;
       stateRef.current.targetYaw -= dx * sensitivity;
       stateRef.current.targetPitch = THREE.MathUtils.clamp(
         stateRef.current.targetPitch - dy * sensitivity,
@@ -253,14 +289,15 @@ export function GalleryController({
       if (!entered || paused) return;
       stateRef.current.targetFov = THREE.MathUtils.clamp(
         stateRef.current.targetFov + e.deltaY * 0.018,
-        38,
-        68,
+        45,
+        80,
       );
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('resize', onResize);
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
@@ -271,6 +308,7 @@ export function GalleryController({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('resize', onResize);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -311,7 +349,25 @@ export function GalleryController({
       st.pitch = THREE.MathUtils.damp(st.pitch, st.targetPitch, 14, dt);
     }
 
-    // Position handling (Street View tap-to-move glide vs WASD/Arrow keys)
+    // Position handling (Street View tap-to-move glide vs WASD/Arrow keys + Virtual Joystick)
+    const joyX = joystickRef ? joystickRef.current.x : 0;
+    const joyY = joystickRef ? joystickRef.current.y : 0;
+    const joyMag = Math.hypot(joyX, joyY);
+    const joyActive = entered && !paused && joyMag > 0.06;
+
+    if (joyActive) {
+      if (!wasJoystickActiveRef.current) {
+        wasJoystickActiveRef.current = true;
+        st.posTransition = null;
+        st.rotTransition = null;
+        onManualMove?.();
+      } else {
+        st.posTransition = null;
+      }
+    } else {
+      wasJoystickActiveRef.current = false;
+    }
+
     if (st.posTransition) {
       const pt = st.posTransition;
       const posLambda = 4.8;
@@ -323,14 +379,17 @@ export function GalleryController({
         st.pos.copy(pt);
         st.posTransition = null;
       }
-    } else if (entered) {
+    } else if (entered && !paused) {
       const keys = keysRef.current;
-      const forwardInput =
+      const keyForward =
         (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) -
         (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-      const strafeInput =
+      const keyStrafe =
         (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) -
         (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+
+      const forwardInput = THREE.MathUtils.clamp(keyForward + (joyActive ? joyY : 0), -1, 1);
+      const strafeInput = THREE.MathUtils.clamp(keyStrafe + (joyActive ? joyX : 0), -1, 1);
 
       _forward.set(-Math.sin(st.yaw), 0, -Math.cos(st.yaw)).normalize();
       _right.set(Math.cos(st.yaw), 0, -Math.sin(st.yaw)).normalize();
@@ -338,8 +397,11 @@ export function GalleryController({
       _move.addScaledVector(_forward, forwardInput);
       _move.addScaledVector(_right, strafeInput);
 
-      if (_move.lengthSq() > 0) {
-        _move.normalize().multiplyScalar(3.9);
+      const moveLen = _move.length();
+      if (moveLen > 1) {
+        _move.multiplyScalar(3.9 / moveLen);
+      } else if (moveLen > 0) {
+        _move.multiplyScalar(3.9);
       }
 
       st.vel.x = THREE.MathUtils.damp(st.vel.x, _move.x, 10, dt);

@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "CuratorConfig": {
+      "title": "CuratorConfig",
+      "description": "Tracks the verified owner UID who holds curator write access for the gallery.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the curator owner.",
+          "maxLength": 128
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when curator ownership was initialized."
+        }
+      },
+      "required": ["ownerUid", "claimedAt"]
+    },
+    "ExhibitionSettings": {
+      "title": "ExhibitionSettings",
+      "description": "Exhibition title, subtitle, artist, curator name, mirror quote, and dedication texts.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "artist": { "type": "string", "maxLength": 160 },
+        "curatorName": { "type": "string", "maxLength": 160 },
+        "mirrorQuote": { "type": "string", "maxLength": 400 },
+        "dedication": { "type": "string", "maxLength": 1500 },
+        "dedicationLetter": { "type": "string", "maxLength": 4000 },
+        "institution": { "type": "string", "maxLength": 200 },
+        "dates": { "type": "string", "maxLength": 160 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "artist",
+        "curatorName",
+        "mirrorQuote",
+        "dedication",
+        "dedicationLetter",
+        "institution",
+        "dates",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AudioSettings": {
+      "title": "AudioSettings",
+      "description": "Metadata and playback settings for the gallery ambient/custom audio track.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string", "maxLength": 240 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "sizeBytes": { "type": "number" },
+        "volume": { "type": "number" },
+        "useCustomAudio": { "type": "boolean" },
+        "chunkCount": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "volume",
+        "useCustomAudio",
+        "chunkCount",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ArtworkSlot": {
+      "title": "ArtworkSlot",
+      "description": "Customized artwork metadata and compressed Data URL for one of the 27 gallery slots.",
+      "type": "object",
+      "properties": {
+        "slotId": { "type": "string", "maxLength": 8, "pattern": "^[0-9]{1,2}$" },
+        "title": { "type": "string", "maxLength": 240 },
+        "date": { "type": "string", "maxLength": 120 },
+        "series": { "type": "string", "maxLength": 160 },
+        "medium": { "type": "string", "maxLength": 320 },
+        "curatorialStory": { "type": "string", "maxLength": 3000 },
+        "applyCyanotypeFilter": { "type": "boolean" },
+        "imageAspect": { "type": "number" },
+        "imageDataUrl": { "type": "string", "maxLength": 600000 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slotId",
+        "title",
+        "date",
+        "series",
+        "medium",
+        "curatorialStory",
+        "applyCyanotypeFilter",
+        "imageAspect",
+        "imageDataUrl",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AudioChunk": {
+      "title": "AudioChunk",
+      "description": "Chunked base64 segment of the custom gallery background audio track.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "maxLength": 550000 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["index", "data", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/config/{docId}": {
+      "schema": { "$ref": "#/entities/CuratorConfig" },
+      "description": "Curator ownership configuration document (docId = curator)."
+    },
+    "/settings/exhibition": {
+      "schema": { "$ref": "#/entities/ExhibitionSettings" },
+      "description": "Publicly readable exhibition identity, mirror quote, and dedication texts."
+    },
+    "/settings/audio": {
+      "schema": { "$ref": "#/entities/AudioSettings" },
+      "description": "Publicly readable background audio settings and chunk count."
+    },
+    "/artworks/{slotId}": {
+      "schema": { "$ref": "#/entities/ArtworkSlot" },
+      "description": "Publicly readable artwork slot customizations and images (slotId 1..27)."
+    },
+    "/audio_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/AudioChunk" },
+      "description": "Publicly readable chunked audio payload segments (chunkId 0..15)."
+    }
+  }
+}

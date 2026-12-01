@@ -4,16 +4,25 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GalleryArchitecture } from './GalleryArchitecture';
 import { ArtworkDisplays, ArtworkItem } from './ArtworkDisplays';
-import { CameraPoseSnapshot, CameraTarget, GalleryController } from './GalleryController';
+import {
+  CameraPoseSnapshot,
+  CameraTarget,
+  GalleryController,
+  getResponsiveDefaultFov,
+} from './GalleryController';
 import { DestinationRipple, FloorWaypoints } from './FloorWaypoints';
 import { FuturisticMinimalismDecor } from './FuturisticMinimalismDecor';
+import { JoystickVector } from './MobileJoystick';
+import { GalleryInstallations } from './GalleryInstallations';
 import { PlaqueInfo } from '../three/proceduralTextures';
+import { StoredLedVideoState } from '../services/galleryService';
 
 interface GallerySceneProps {
   entered: boolean;
   paused?: boolean;
   cameraTarget: CameraTarget | null;
   cameraPoseRef: MutableRefObject<CameraPoseSnapshot>;
+  joystickRef: MutableRefObject<JoystickVector>;
   artworks: ArtworkItem[];
   exhibitionInfo: PlaqueInfo;
   selectedArtworkId: number | string | null;
@@ -22,6 +31,8 @@ interface GallerySceneProps {
   onFocusDedication: () => void;
   onFloorTap: (x: number, z: number) => void;
   onManualMove: () => void;
+  ledVideoState: StoredLedVideoState;
+  onSelectLedWall?: () => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -105,6 +116,7 @@ export function GalleryScene({
   paused = false,
   cameraTarget,
   cameraPoseRef,
+  joystickRef,
   artworks,
   exhibitionInfo,
   selectedArtworkId,
@@ -113,8 +125,11 @@ export function GalleryScene({
   onFocusDedication,
   onFloorTap,
   onManualMove,
+  ledVideoState,
+  onSelectLedWall,
 }: GallerySceneProps) {
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
+  const initialFov = useMemo(() => getResponsiveDefaultFov(), []);
   const [contextLost, setContextLost] = useState(false);
 
   if (contextLost) {
@@ -135,7 +150,7 @@ export function GalleryScene({
       <Canvas
         shadows={isSoftwareGl ? false : 'soft'}
         dpr={isSoftwareGl ? 1 : [1, 2]}
-        camera={{ fov: 56, near: 0.1, far: 65, position: [0.4, 2.15, 13.3] }}
+        camera={{ fov: initialFov, near: 0.1, far: 65, position: [0.4, 2.15, 13.3] }}
         gl={{
           antialias: !isSoftwareGl,
           powerPreference: 'high-performance',
@@ -197,7 +212,14 @@ export function GalleryScene({
           onFocusDedication={onFocusDedication}
           onFloorTap={onFloorTap}
         />
-        <FuturisticMinimalismDecor exhibitionInfo={exhibitionInfo} />
+        <FuturisticMinimalismDecor
+          exhibitionInfo={exhibitionInfo}
+          isSoftwareGl={isSoftwareGl}
+        />
+        <GalleryInstallations
+          ledVideoState={ledVideoState}
+          onSelectLedWall={onSelectLedWall}
+        />
         <FloorWaypoints
           entered={entered}
           onMoveTo={onFloorTap}
@@ -213,6 +235,7 @@ export function GalleryScene({
           paused={paused}
           cameraTarget={cameraTarget}
           cameraPoseRef={cameraPoseRef}
+          joystickRef={joystickRef}
           onManualMove={onManualMove}
         />
       </Canvas>

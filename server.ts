@@ -2,6 +2,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -160,6 +161,7 @@ async function startServer(): Promise<void> {
   }
 
   const app = express();
+  const httpServer = http.createServer(app);
   app.use(express.json({ limit: '80mb' }));
 
   // Serve gallery-preset files with no-store in dev so fresh uploads show immediately
@@ -414,7 +416,10 @@ async function startServer(): Promise<void> {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -425,7 +430,7 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Gallery server listening on http://0.0.0.0:${PORT} (${isProd ? 'prod' : 'dev'})`);
   });
 }

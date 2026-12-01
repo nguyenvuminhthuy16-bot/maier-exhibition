@@ -17,6 +17,20 @@ export const CURVED_WALL_CONFIG = {
   segments: 88,
 };
 
+export const SPIRAL_VEIL_CONFIG = {
+  center: [1.35, 6.45] as [number, number],
+  radius: 0.72,
+  collisionRadius: 0.82,
+};
+
+
+export const LED_VIDEO_WALL_CONFIG = {
+  position: [6.965, 2.04, -8.0] as [number, number, number],
+  rotationY: -Math.PI / 2,
+  screenWidth: 1.53,
+  screenHeight: 2.72,
+};
+
 /**
  * Evaluates the centerline of the central S-curved freestanding wall for t in [0, 1].
  * At t=0.25 (z=+3.7), x=-1.65 (opens wide East bay for the Floating Installation).
@@ -376,7 +390,25 @@ export function resolvePlayerCollision(
       );
     }
 
-    // 4. Outer perimeter walls
+    // 4. Monumental Spiral Cyanotype Veil floor-to-ceiling sculpture footprint
+    {
+      const sx = rx - SPIRAL_VEIL_CONFIG.center[0];
+      const sz = rz - SPIRAL_VEIL_CONFIG.center[1];
+      const minR = SPIRAL_VEIL_CONFIG.collisionRadius + playerRadius;
+      const distSq = sx * sx + sz * sz;
+      if (distSq < minR * minR) {
+        if (distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const push = minR - dist;
+          rx += (sx / dist) * push;
+          rz += (sz / dist) * push;
+        } else {
+          rx += minR;
+        }
+      }
+    }
+
+    // 5. Outer perimeter walls
     const maxX = GALLERY_BOUNDS.halfWidth - playerRadius - 0.15;
     const maxZ = GALLERY_BOUNDS.halfLength - playerRadius - 0.15;
     rx = Math.max(-maxX, Math.min(maxX, rx));

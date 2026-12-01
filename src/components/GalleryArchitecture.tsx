@@ -395,6 +395,38 @@ export function GalleryArchitecture({
         <meshStandardMaterial color="#1A1A1A" roughness={0.7} />
       </mesh>
 
+      {/* Architectural Horizontal Shadow-Gap Datum Reveals (y = 3.82m) */}
+      <mesh position={[0, 3.82, -length / 2 + 0.008]}>
+        <boxGeometry args={[width, 0.022, 0.014]} />
+        <meshStandardMaterial color="#1A1A1A" roughness={0.68} metalness={0.18} />
+      </mesh>
+      <mesh position={[0, 3.82, length / 2 - 0.008]}>
+        <boxGeometry args={[width, 0.022, 0.014]} />
+        <meshStandardMaterial color="#1A1A1A" roughness={0.68} metalness={0.18} />
+      </mesh>
+      <mesh position={[-width / 2 + 0.008, 3.82, 0]}>
+        <boxGeometry args={[0.014, 0.022, length]} />
+        <meshStandardMaterial color="#1A1A1A" roughness={0.68} metalness={0.18} />
+      </mesh>
+      <mesh position={[width / 2 - 0.008, 3.82, 0]}>
+        <boxGeometry args={[0.014, 0.022, length]} />
+        <meshStandardMaterial color="#1A1A1A" roughness={0.68} metalness={0.18} />
+      </mesh>
+
+      {/* Vertical Architectural Bay Expansion Reveals along West & East Walls */}
+      {[-9.5, -0.35, 8.2].map((rz, idx) => (
+        <mesh key={`west-reveal-${idx}`} position={[-width / 2 + 0.006, 1.94, rz]}>
+          <boxGeometry args={[0.012, 3.76, 0.018]} />
+          <meshStandardMaterial color="#1E1E1E" roughness={0.65} metalness={0.22} />
+        </mesh>
+      ))}
+      {[-9.5, 0.45, 9.2].map((rz, idx) => (
+        <mesh key={`east-reveal-${idx}`} position={[width / 2 - 0.006, 1.94, rz]}>
+          <boxGeometry args={[0.012, 3.76, 0.018]} />
+          <meshStandardMaterial color="#1E1E1E" roughness={0.65} metalness={0.22} />
+        </mesh>
+      ))}
+
       {/* 4. CENTRAL S-CURVED FREESTANDING FEATURE WALL (Height 3.8m) */}
       <mesh
         geometry={curvedWallGeometry}
@@ -515,7 +547,7 @@ export function GalleryArchitecture({
 
       {/* ZONE 03 FLUSH FLOOR STENCIL LEADING TOWARD FLOATING CLUSTER */}
       <mesh
-        position={[2.45, 0.005, 5.65]}
+        position={[2.75, 0.005, 5.55]}
         rotation={[-Math.PI / 2, 0, 0]}
         renderOrder={2}
       >

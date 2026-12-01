@@ -1146,7 +1146,7 @@ export function createArtworkTombstoneTexture(
   // Piece number
   ctx.fillStyle = '#122640';
   ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(pieceNumber || '01 / 21', 28, 68);
+  ctx.fillText(pieceNumber || '01 / 27', 28, 68);
 
   // Title (up to 3 lines)
   ctx.fillStyle = '#141414';
@@ -1315,7 +1315,7 @@ export function createColophonTexture(
   ctx.fillStyle = '#57534E';
   ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
-    'TWENTY-ONE ARCHIVAL CYANOTYPE WORKS  ·  FUTURISTIC MINIMALISM PAVILION',
+    'TWENTY-SEVEN ARCHIVAL CYANOTYPE WORKS  ·  FUTURISTIC MINIMALISM PAVILION',
     padX,
     906,
   );
@@ -1548,5 +1548,471 @@ export function createVelvetTexture(maxAnisotropy: number): {
 
   return { bumpMap, roughnessMap };
 }
+
+/**
+ * Generates a 1024x1024 semi-transparent ink-wash Cyanotype glass veil texture
+ * (#0B1E38 -> #2B5B84 -> frosted translucent clear glass) for the monumental spiral sculpture.
+ */
+export function createCyanotypeVeilTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  const rand = mulberry32(9081);
+
+  // Base vertical + lateral ink-wash gradient transitioning from deep cyanotype indigo to frosted glass
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0.0, 'rgba(11, 30, 56, 0.88)');
+  grad.addColorStop(0.24, 'rgba(18, 38, 64, 0.78)');
+  grad.addColorStop(0.52, 'rgba(43, 91, 132, 0.56)');
+  grad.addColorStop(0.78, 'rgba(128, 174, 208, 0.30)');
+  grad.addColorStop(1.0, 'rgba(232, 240, 248, 0.16)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Soft lateral fade so outer spiral edge dissolves cleanly into frosted glass
+  const edgeFade = ctx.createLinearGradient(0, 0, size, 0);
+  edgeFade.addColorStop(0.0, 'rgba(11, 30, 56, 0.52)');
+  edgeFade.addColorStop(0.35, 'rgba(43, 91, 132, 0.25)');
+  edgeFade.addColorStop(0.72, 'rgba(220, 234, 246, 0.08)');
+  edgeFade.addColorStop(1.0, 'rgba(240, 246, 252, 0.22)');
+  ctx.fillStyle = edgeFade;
+  ctx.fillRect(0, 0, size, size);
+
+  // Organic layered Prussian-blue & cerulean watercolor blooms along the veil
+  for (let i = 0; i < 42; i++) {
+    const cx = rand() * size * 0.85;
+    const cy = rand() * size;
+    const r = 70 + rand() * 190;
+    const g = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+    const tonePick = rand();
+    if (tonePick < 0.38) {
+      g.addColorStop(0, 'rgba(11, 30, 56, 0.28)');
+      g.addColorStop(0.6, 'rgba(18, 38, 64, 0.12)');
+      g.addColorStop(1, 'rgba(18, 38, 64, 0)');
+    } else if (tonePick < 0.76) {
+      g.addColorStop(0, 'rgba(43, 91, 132, 0.24)');
+      g.addColorStop(0.6, 'rgba(58, 124, 165, 0.10)');
+      g.addColorStop(1, 'rgba(58, 124, 165, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(236, 244, 252, 0.22)');
+      g.addColorStop(0.7, 'rgba(236, 244, 252, 0.08)');
+      g.addColorStop(1, 'rgba(236, 244, 252, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  // Subtle horizontal silk/etched glass striation lines
+  for (let i = 0; i < 180; i++) {
+    const y = rand() * size;
+    const alpha = 0.025 + rand() * 0.04;
+    ctx.fillStyle = rand() > 0.45 ? `rgba(245, 249, 255, ${alpha})` : `rgba(11, 30, 56, ${alpha})`;
+    ctx.fillRect(0, y, size, 1 + rand() * 2);
+  }
+
+  // Crisp frosted silver-white edge bevel highlights along u=0 and u=1
+  const leftEdge = ctx.createLinearGradient(0, 0, 26, 0);
+  leftEdge.addColorStop(0, 'rgba(240, 246, 252, 0.52)');
+  leftEdge.addColorStop(1, 'rgba(240, 246, 252, 0)');
+  ctx.fillStyle = leftEdge;
+  ctx.fillRect(0, 0, 26, size);
+
+  const rightEdge = ctx.createLinearGradient(size - 28, 0, size, 0);
+  rightEdge.addColorStop(0, 'rgba(240, 246, 252, 0)');
+  rightEdge.addColorStop(1, 'rgba(248, 251, 255, 0.65)');
+  ctx.fillStyle = rightEdge;
+  ctx.fillRect(size - 28, 0, 28, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates an oversized architectural Pantone Color & Exposure swatch card texture
+ * with authentic Cyanotype tonal chips and crisp technical exposure typography.
+ */
+export function createPantoneSwatchTexture(
+  code: string,
+  subtitle: string,
+  hex: string,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
+  const w = 384;
+  const h = 480;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Matte cotton museum card stock (#F5F4F0)
+  ctx.fillStyle = '#F5F4F0';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle card perimeter hairline
+  ctx.strokeStyle = 'rgba(20, 20, 20, 0.14)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, w - 2, h - 2);
+
+  // Upper color specimen chip
+  const pad = 18;
+  const chipW = w - pad * 2;
+  const chipH = 312;
+  ctx.fillStyle = hex;
+  ctx.fillRect(pad, pad, chipW, chipH);
+
+  // Subtle brushed-emulsion tonal sheen inside chip
+  const sheen = ctx.createLinearGradient(pad, pad, pad + chipW, pad + chipH);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+  sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.0)');
+  sheen.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(pad, pad, chipW, chipH);
+
+  // Crisp index corner dot on Crimson calibration cards or Prussian highlight rule
+  const isCrimson = hex.toUpperCase() === '#C82333';
+  ctx.fillStyle = isCrimson ? '#C82333' : '#122640';
+  ctx.fillRect(pad, pad + chipH + 14, isCrimson ? 46 : 26, 3);
+
+  // Pantone technical header
+  ctx.fillStyle = '#141414';
+  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(code.toUpperCase(), pad, pad + chipH + 48);
+
+  // Exposure / spectral formula subtitle
+  ctx.fillStyle = isCrimson ? '#C82333' : '#4A5568';
+  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(subtitle.toUpperCase(), pad, pad + chipH + 76);
+
+  // Hex & archival calibration line
+  ctx.fillStyle = '#78716C';
+  ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`${hex.toUpperCase()}  ·  FERRIC SPECIMEN`, pad, pad + chipH + 104);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates an organic weathered driftwood bark CanvasTexture for the hanging branch installation.
+ */
+export function createNaturalWoodBarkTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(3317);
+
+  ctx.fillStyle = '#7C6552';
+  ctx.fillRect(0, 0, w, h);
+
+  // Longitudinal wood grain & weathered bark striations
+  for (let i = 0; i < 420; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const len = 35 + rand() * 140;
+    const thick = 1 + rand() * 3.5;
+    const dark = rand() > 0.42;
+    ctx.fillStyle = dark
+      ? `rgba(66, 51, 39, ${0.12 + rand() * 0.28})`
+      : `rgba(176, 152, 130, ${0.08 + rand() * 0.18})`;
+    ctx.fillRect(x, y, len, thick);
+  }
+
+  // Subtle knots & lichen flecks
+  for (let k = 0; k < 18; k++) {
+    const kx = rand() * w;
+    const ky = rand() * h;
+    const kr = 4 + rand() * 10;
+    ctx.fillStyle = 'rgba(54, 41, 31, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(kx, ky, kr * 2.1, kr * 0.85, (rand() - 0.5) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates an alpha-cutout hanging dried botanical sprig texture
+ * (eucalyptus leaves, dried coastal blossom, or cascading olive-leaf vine)
+ * inspired by organic wall hangings.
+ */
+export function createBotanicalSprigTexture(
+  variant: 'eucalyptus' | 'dried-flower' | 'cascading-vine',
+  seed: number,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+  const rand = mulberry32(seed);
+
+  // Main hanging dried stem
+  ctx.strokeStyle = '#5A4A3A';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, 10);
+  const midX = w * 0.5 + (rand() - 0.5) * 26;
+  ctx.quadraticCurveTo(midX, h * 0.45, w * 0.5 + (rand() - 0.5) * 18, h - 42);
+  ctx.stroke();
+
+  if (variant === 'eucalyptus') {
+    // Long lance-shaped sage-olive hanging eucalyptus leaves
+    const leafCount = 7;
+    for (let i = 0; i < leafCount; i++) {
+      const t = 0.22 + (i / leafCount) * 0.68;
+      const sy = 16 + t * (h - 70);
+      const sx = w * 0.5 + (rand() - 0.5) * 10;
+      const side = i % 2 === 0 ? -1 : 1;
+      const ang = side * (0.28 + rand() * 0.35);
+      const leafLen = 68 + rand() * 44;
+      const leafW = 14 + rand() * 8;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(ang);
+      ctx.fillStyle = rand() > 0.35 ? '#5D6E58' : '#73826B';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(side * leafW, leafLen * 0.42, 0, leafLen);
+      ctx.quadraticCurveTo(-side * leafW * 0.65, leafLen * 0.42, 0, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(218, 224, 206, 0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(0, 2);
+      ctx.lineTo(0, leafLen * 0.88);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (variant === 'dried-flower') {
+    // Dried amber/crimson protea/strawflower cluster hanging head-down
+    const clusterY = h * 0.66;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 1.4 - Math.PI * 0.7;
+      const len = 48 + rand() * 46;
+      ctx.save();
+      ctx.translate(w * 0.5, clusterY - 40);
+      ctx.rotate(a * 0.48);
+      ctx.fillStyle = i % 3 === 0 ? '#A85A3A' : i % 2 === 0 ? '#C48A47' : '#7E3D2E';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(9, len * 0.55, 0, len);
+      ctx.quadraticCurveTo(-9, len * 0.55, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else {
+    // Cascading small-coin silver-dollar eucalyptus vine
+    const pairs = 15;
+    for (let i = 0; i < pairs; i++) {
+      const y = 34 + (i / pairs) * (h - 68);
+      const size = 11 + Math.sin((i / pairs) * Math.PI) * 9;
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.translate(w * 0.5 + side * (size * 0.72), y + (side > 0 ? 4 : -4));
+        ctx.rotate(side * 0.35);
+        ctx.fillStyle = rand() > 0.4 ? '#566454' : '#6D7A68';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, size, size * 0.78, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates raw sensitized archival paper or dark bark-linen backing sheet textures
+ * for multi-layered tension-wire gallery hangings.
+ */
+export function createRawSensitizedSheetTexture(
+  kind: 'sensitized-cream' | 'linen-bark',
+  seed: number,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
+  const w = 384;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(seed);
+
+  ctx.fillStyle = kind === 'sensitized-cream' ? '#E4DFC6' : '#4E4435';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle wash / emulsion pooling & organic fiber speckles
+  for (let i = 0; i < 28; i++) {
+    const cx = rand() * w;
+    const cy = rand() * h;
+    const r = 40 + rand() * 110;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    if (kind === 'sensitized-cream') {
+      g.addColorStop(0, 'rgba(182, 196, 174, 0.18)');
+      g.addColorStop(1, 'rgba(182, 196, 174, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(38, 31, 22, 0.25)');
+      g.addColorStop(1, 'rgba(38, 31, 22, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  for (let i = 0; i < 600; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    ctx.fillStyle =
+      kind === 'sensitized-cream'
+        ? `rgba(120, 125, 108, ${0.04 + rand() * 0.06})`
+        : `rgba(210, 196, 170, ${0.04 + rand() * 0.08})`;
+    ctx.fillRect(x, y, 2 + rand() * 6, 1 + rand() * 3);
+  }
+
+  // Slight deckle stain frame
+  ctx.strokeStyle =
+    kind === 'sensitized-cream' ? 'rgba(155, 148, 122, 0.45)' : 'rgba(28, 22, 16, 0.55)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, w - 6, h - 6);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Renders one frame of the built-in generative "Prussian Light" Cyanotype motion video
+ * onto an offscreen canvas for the gallery LED Video Wall when no custom MP4/WebM is active.
+ */
+export function drawLiveCyanotypeLedFrame(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  title: string,
+  subtitle: string,
+): void {
+  // Deep Prussian obsidian base gradient
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#071120');
+  bg.addColorStop(0.5, '#0F2747');
+  bg.addColorStop(1, '#09172B');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Animated drifting cerulean & indigo cyanotype ink blooms
+  const bloomSize = Math.max(w, h) * 0.36;
+  for (let i = 0; i < 5; i++) {
+    const phase = i * 1.37;
+    const cx = w * (0.18 + 0.64 * (0.5 + 0.5 * Math.sin(t * 0.24 + phase)));
+    const cy = h * (0.18 + 0.62 * (0.5 + 0.5 * Math.cos(t * 0.18 + phase * 1.4)));
+    const r = bloomSize * (0.78 + 0.24 * Math.sin(t * 0.3 + phase));
+    const g = ctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r);
+    if (i % 2 === 0) {
+      g.addColorStop(0, 'rgba(68, 138, 192, 0.44)');
+      g.addColorStop(0.55, 'rgba(29, 68, 114, 0.22)');
+      g.addColorStop(1, 'rgba(11, 28, 52, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(220, 236, 250, 0.24)');
+      g.addColorStop(0.45, 'rgba(58, 124, 165, 0.14)');
+      g.addColorStop(1, 'rgba(11, 28, 52, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Sweeping solar exposure waves across the vertical Reel frame
+  ctx.save();
+  ctx.strokeStyle = 'rgba(228, 240, 252, 0.34)';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 5; k++) {
+    ctx.beginPath();
+    const yBase = h * (0.34 + k * 0.085);
+    for (let x = 0; x <= w; x += 16) {
+      const y =
+        yBase +
+        Math.sin(x * 0.013 + t * (0.68 + k * 0.12) + k) * (20 + k * 5) +
+        Math.cos(x * 0.024 - t * 0.42) * 8;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Concentric solar eclipse aperture rings centered in upper-middle third
+  const ringCx = w * 0.5;
+  const ringCy = h * 0.39;
+  ctx.save();
+  for (let rIdx = 0; rIdx < 3; rIdx++) {
+    const rad = 58 + rIdx * 34 + Math.sin(t * 0.8 + rIdx) * 7;
+    ctx.strokeStyle =
+      rIdx === 1 ? 'rgba(200, 35, 51, 0.58)' : 'rgba(235, 244, 252, 0.3)';
+    ctx.lineWidth = rIdx === 1 ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.arc(ringCx, ringCy, rad, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Architectural Museum Reel Overlay Typography (540x960 portrait safe zone)
+  const padX = 36;
+  const maxTextW = w - padX * 2;
+  ctx.save();
+  ctx.fillStyle = '#C82333';
+  ctx.fillRect(padX, 46, 36, 4);
+
+  ctx.fillStyle = 'rgba(235, 244, 255, 0.8)';
+  ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('05 / 9:16 REEL LED  ·  LIVE FERRIC LOOP', padX + 48, 52, maxTextW - 48);
+
+  ctx.fillStyle = '#F5F4F0';
+  ctx.font = '600 42px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(title || 'Traces of Sun & Tide', padX, h - 98, maxTextW);
+
+  ctx.fillStyle = 'rgba(204, 224, 245, 0.84)';
+  ctx.font = '400 16px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(
+    subtitle || '9:16 Reel Loop  ·  Upload MP4 / WebM in Manager',
+    padX,
+    h - 58,
+    maxTextW,
+  );
+  ctx.restore();
+}
+
+
 
 

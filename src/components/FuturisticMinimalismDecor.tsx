@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { GALLERY_BOUNDS } from '../three/galleryGeometry';
+import { GALLERY_BOUNDS, SPIRAL_VEIL_CONFIG } from '../three/galleryGeometry';
 import {
   PlaqueInfo,
   createColophonTexture,
+  createCyanotypeVeilTexture,
+  createLightPoolTexture,
   createMirrorQuoteTexture,
+  createPantoneSwatchTexture,
   createRippledChromeTextures,
+  createZoneHeaderTexture,
 } from '../three/proceduralTextures';
 
 interface PebbleDropSpec {
@@ -633,10 +637,388 @@ function RippledSteelWallBackdrop({
   );
 }
 
+/**
+ * Builds a smooth parametric helical ribbon geometry spiraling vertically between yTop and yBottom.
+ */
+function createHelicalRibbonGeometry(options: {
+  yBottom: number;
+  yTop: number;
+  turns: number;
+  phaseOffset: number;
+  innerRadius: number;
+  outerRadius: number;
+  radialSegments?: number;
+  heightSegments?: number;
+}): THREE.BufferGeometry {
+  const {
+    yBottom,
+    yTop,
+    turns,
+    phaseOffset,
+    innerRadius,
+    outerRadius,
+    radialSegments = 10,
+    heightSegments = 160,
+  } = options;
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let iy = 0; iy <= heightSegments; iy++) {
+    const v = iy / heightSegments; // 0 = bottom, 1 = top
+    const y = THREE.MathUtils.lerp(yBottom, yTop, v);
+    const theta = v * Math.PI * 2 * turns + phaseOffset;
+
+    // Gentle organic edge undulation along spiral height, tapering softly at very tips
+    const tipTaper = Math.sin(Math.pow(v, 0.85) * Math.PI);
+    const dynamicOuter =
+      innerRadius +
+      (outerRadius - innerRadius) * (0.45 + 0.55 * tipTaper) +
+      0.045 * Math.sin(v * Math.PI * 5 + phaseOffset);
+    const dynamicInner =
+      innerRadius * (0.88 + 0.12 * Math.cos(v * Math.PI * 4 - phaseOffset));
+
+    // Gentle vertical wave across ribbon width for luminous refraction
+    const ribbonWaveAmp = 0.055 * (0.4 + 0.6 * tipTaper);
+
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+
+    for (let ix = 0; ix <= radialSegments; ix++) {
+      const u = ix / radialSegments; // 0 = inner edge, 1 = outer edge
+      const r = THREE.MathUtils.lerp(dynamicInner, dynamicOuter, u);
+      const yRipple = Math.sin(u * Math.PI) * ribbonWaveAmp * Math.cos(v * Math.PI * 6);
+
+      const x = r * cosT;
+      const z = r * sinT;
+      positions.push(x, y + yRipple, z);
+      uvs.push(u, v);
+    }
+  }
+
+  const rowStride = radialSegments + 1;
+  for (let iy = 0; iy < heightSegments; iy++) {
+    for (let ix = 0; ix < radialSegments; ix++) {
+      const a = iy * rowStride + ix;
+      const b = a + 1;
+      const c = a + rowStride;
+      const d = c + 1;
+      indices.push(a, b, d);
+      indices.push(a, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Monumental floor-to-ceiling spiraling translucent Cyanotype Glass Veil sculpture
+ * suspended on thin vertical steel wires between ceiling track and terrazzo floor.
+ */
+function CyanotypeVeilSculpture({
+  isSoftwareGl,
+  maxAnisotropy,
+}: {
+  isSoftwareGl: boolean;
+  maxAnisotropy: number;
+}) {
+  const spiralGroupRef = useRef<THREE.Group>(null);
+  const [cx, cz] = SPIRAL_VEIL_CONFIG.center;
+  const radius = SPIRAL_VEIL_CONFIG.radius;
+  const ceilingY = GALLERY_BOUNDS.height - 0.06;
+
+  const { primaryGeo, secondaryGeo, veilTex, floorTintTex } = useMemo(() => {
+    const pGeo = createHelicalRibbonGeometry({
+      yBottom: 0.2,
+      yTop: 4.6,
+      turns: 1.9,
+      phaseOffset: 0.2,
+      innerRadius: 0.24,
+      outerRadius: 0.68,
+      radialSegments: 10,
+      heightSegments: 164,
+    });
+    const sGeo = createHelicalRibbonGeometry({
+      yBottom: 0.34,
+      yTop: 4.48,
+      turns: 1.75,
+      phaseOffset: Math.PI * 0.92,
+      innerRadius: 0.38,
+      outerRadius: 0.65,
+      radialSegments: 8,
+      heightSegments: 140,
+    });
+    const vTex = createCyanotypeVeilTexture(maxAnisotropy);
+    const pool = createLightPoolTexture();
+    return { primaryGeo: pGeo, secondaryGeo: sGeo, veilTex: vTex, floorTintTex: pool };
+  }, [maxAnisotropy]);
+
+  useEffect(() => {
+    return () => {
+      primaryGeo.dispose();
+      secondaryGeo.dispose();
+      veilTex.dispose();
+      floorTintTex.dispose();
+    };
+  }, [primaryGeo, secondaryGeo, veilTex, floorTintTex]);
+
+  const wireAngles = useMemo(
+    () => Array.from({ length: 8 }, (_, idx) => (idx / 8) * Math.PI * 2),
+    [],
+  );
+
+  useFrame(({ clock }) => {
+    if (!spiralGroupRef.current) return;
+    const t = clock.getElapsedTime();
+    spiralGroupRef.current.rotation.y = Math.sin(t * 0.14) * 0.055;
+  });
+
+  return (
+    <group position={[cx, 0, cz]}>
+      {/* Ceiling Brushed-Chrome Suspension Track Ring */}
+      <group position={[0, ceilingY, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[radius, 0.018, 14, 56]} />
+          <meshStandardMaterial
+            color="#D8DCE3"
+            metalness={0.92}
+            roughness={0.14}
+            envMapIntensity={1.4}
+          />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
+          <torusGeometry args={[radius * 0.52, 0.01, 10, 40]} />
+          <meshStandardMaterial color="#141414" roughness={0.45} metalness={0.55} />
+        </mesh>
+        {/* Subtle Crimson precision center rivet */}
+        <mesh position={[0, 0.012, 0]}>
+          <cylinderGeometry args={[0.022, 0.022, 0.012, 16]} />
+          <meshStandardMaterial color="#C82333" roughness={0.32} metalness={0.3} />
+        </mesh>
+      </group>
+
+      {/* Floor Brushed-Chrome Tension Anchor Ring */}
+      <mesh position={[0, 0.014, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
+        <torusGeometry args={[radius, 0.014, 12, 56]} />
+        <meshStandardMaterial
+          color="#D4D8DF"
+          metalness={0.9}
+          roughness={0.2}
+          envMapIntensity={1.3}
+        />
+      </mesh>
+
+      {/* Filtered Prussian-Cerulean Cyanotype Light Pool on Terrazzo Floor */}
+      <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+        <planeGeometry args={[2.15, 2.15]} />
+        <meshBasicMaterial
+          map={floorTintTex}
+          color="#3A7CA5"
+          transparent
+          opacity={0.34}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* 8 Thin Vertical Tension Steel Wires from Ceiling Track to Floor Ring */}
+      {wireAngles.map((ang, idx) => {
+        const wx = Math.cos(ang) * radius;
+        const wz = Math.sin(ang) * radius;
+        const wireH = ceilingY - 0.02;
+        return (
+          <group key={`veil-wire-${idx}`} position={[wx, 0, wz]}>
+            <mesh position={[0, wireH / 2 + 0.01, 0]}>
+              <cylinderGeometry args={[0.0018, 0.0018, wireH, 6]} />
+              <meshStandardMaterial color="#B8BDC4" metalness={0.9} roughness={0.2} />
+            </mesh>
+            {/* Floor & Ceiling micro chrome crimp collets */}
+            <mesh position={[0, 0.032, 0]}>
+              <cylinderGeometry args={[0.007, 0.009, 0.03, 10]} />
+              <meshStandardMaterial color="#D8DCE3" metalness={0.94} roughness={0.14} />
+            </mesh>
+            <mesh position={[0, ceilingY - 0.02, 0]}>
+              <cylinderGeometry args={[0.009, 0.007, 0.03, 10]} />
+              <meshStandardMaterial color="#D8DCE3" metalness={0.94} roughness={0.14} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Dual Spiraling Ink-Wash Cyanotype Glass Ribbons (y = 4.6m -> 0.2m) */}
+      <group ref={spiralGroupRef}>
+        <mesh geometry={primaryGeo} renderOrder={3}>
+          <meshPhysicalMaterial
+            map={veilTex}
+            transparent
+            opacity={isSoftwareGl ? 0.76 : 0.92}
+            transmission={isSoftwareGl ? 0 : 0.42}
+            roughness={0.14}
+            metalness={0.04}
+            clearcoat={1.0}
+            clearcoatRoughness={0.08}
+            ior={1.48}
+            thickness={0.22}
+            attenuationColor="#2B5B84"
+            attenuationDistance={1.5}
+            envMapIntensity={1.35}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+
+        <mesh geometry={secondaryGeo} renderOrder={4}>
+          <meshPhysicalMaterial
+            map={veilTex}
+            color="#DFECF8"
+            transparent
+            opacity={isSoftwareGl ? 0.56 : 0.72}
+            transmission={isSoftwareGl ? 0 : 0.5}
+            roughness={0.18}
+            metalness={0.02}
+            clearcoat={0.95}
+            clearcoatRoughness={0.1}
+            ior={1.45}
+            thickness={0.14}
+            attenuationColor="#3A7CA5"
+            attenuationDistance={1.8}
+            envMapIntensity={1.2}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+interface PantoneSwatchSpec {
+  code: string;
+  subtitle: string;
+  hex: string;
+}
+
+const PANTONE_SWATCH_CARDS: PantoneSwatchSpec[] = [
+  // Row 1: Mist Cotton -> Soft Ferric Blue
+  { code: 'PANTONE MIST-01', subtitle: '00 MIN UNEXPOSED RAG', hex: '#EAEAE4' },
+  { code: 'PANTONE WASH-02', subtitle: '03 MIN FIRST RINSE', hex: '#D7E0E6' },
+  { code: 'PANTONE FERR-03', subtitle: '06 MIN OVERCAST UV', hex: '#B8CAD9' },
+  { code: 'PANTONE SKY-04', subtitle: '09 MIN MORNING LIGHT', hex: '#94AFC6' },
+
+  // Row 2: Muted Coastal Slate -> Deep Cobalt
+  { code: 'PANTONE SLATE-05', subtitle: '12 MIN COASTAL UV', hex: '#6F8FAD' },
+  { code: 'PANTONE CYAN-06', subtitle: '15 MIN SOLSTICE BATH', hex: '#4C7297' },
+  { code: 'PANTONE IRON-07', subtitle: '18 MIN ACID WASH', hex: '#2E5278' },
+  { code: 'PANTONE COB-08', subtitle: '21 MIN MIDDAY INDEX', hex: '#1E3B5C' },
+
+  // Row 3: Deep Prussian Shadows + Single Signature Crimson Calibration Card
+  { code: 'PANTONE SHAD-09', subtitle: '24 MIN HEAVY RAG', hex: '#152C48' },
+  { code: 'PANTONE PRUS-10', subtitle: '28 MIN PRUSSIAN BLUE', hex: '#122640' },
+  { code: 'PANTONE INDI-11', subtitle: '32 MIN DEEP INDIGO', hex: '#0B182B' },
+  { code: 'CAL-CRIMSON 01', subtitle: 'SPECTRAL INDEX MARK', hex: '#C82333' },
+];
+
+/**
+ * Architectural "Cyanotype Pantone Swatch Matrix" installed on the large East wall
+ * opposite the central S-curved wall (12 restrained matte specimen cards in a 4x3 grid).
+ */
+function PantoneSwatchMatrix({ maxAnisotropy }: { maxAnisotropy: number }) {
+  const cols = 4;
+  const rows = 3;
+  const cardW = 0.48;
+  const cardH = 0.6;
+  const gapX = 0.16;
+  const gapY = 0.15;
+  const totalW = cols * cardW + (cols - 1) * gapX;
+  const totalH = rows * cardH + (rows - 1) * gapY;
+
+  const { headerTex, swatchTextures } = useMemo(() => {
+    const hTex = createZoneHeaderTexture(
+      '04 / CYANOTYPE EXPOSURE MATRIX',
+      'Sensitometric Prussian Scale · 12 Archival Swatches',
+      maxAnisotropy,
+      'left',
+    );
+    const sTex = PANTONE_SWATCH_CARDS.map((card) =>
+      createPantoneSwatchTexture(card.code, card.subtitle, card.hex, maxAnisotropy),
+    );
+    return { headerTex: hTex, swatchTextures: sTex };
+  }, [maxAnisotropy]);
+
+  useEffect(() => {
+    return () => {
+      headerTex.dispose();
+      swatchTextures.forEach((tex) => tex.dispose());
+    };
+  }, [headerTex, swatchTextures]);
+
+  return (
+    <group position={[6.988, 2.02, -3.9]} rotation={[0, -Math.PI / 2, 0]}>
+      {/* Wall Zone Header above the Pantone Swatch Matrix */}
+      <mesh position={[-totalW / 2 + 1.18, totalH / 2 + 0.24, 0.004]} renderOrder={2}>
+        <planeGeometry args={[2.35, 0.42]} />
+        <meshStandardMaterial
+          map={headerTex}
+          transparent
+          roughness={0.85}
+          metalness={0.02}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+        />
+      </mesh>
+
+      {/* Horizontal Matte-Black Architectural Mounting Rails (3 rows) */}
+      {Array.from({ length: rows }, (_, rowIdx) => {
+        const cy = ((rows - 1) / 2) * (cardH + gapY) - rowIdx * (cardH + gapY);
+        return (
+          <mesh key={`rail-${rowIdx}`} position={[0, cy, 0.004]}>
+            <boxGeometry args={[totalW + 0.14, 0.02, 0.008]} />
+            <meshStandardMaterial color="#141414" roughness={0.48} metalness={0.45} />
+          </mesh>
+        );
+      })}
+
+      {/* 12 Restrained Matte Swatch Cards (4 columns x 3 rows) */}
+      {PANTONE_SWATCH_CARDS.map((card, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const cx = -totalW / 2 + cardW / 2 + col * (cardW + gapX);
+        const cy = totalH / 2 - cardH / 2 - row * (cardH + gapY);
+        return (
+          <group key={card.code} position={[cx, cy, 0.012]}>
+            {/* Rigid Museum Card Backing */}
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[cardW, cardH, 0.012]} />
+              <meshStandardMaterial color="#ECEAE4" roughness={0.78} metalness={0.02} />
+            </mesh>
+            {/* Printed Swatch Specimen Face */}
+            <mesh position={[0, 0, 0.007]}>
+              <planeGeometry args={[cardW - 0.006, cardH - 0.006]} />
+              <meshStandardMaterial
+                map={swatchTextures[idx]}
+                roughness={0.86}
+                metalness={0.02}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 export function FuturisticMinimalismDecor({
   exhibitionInfo,
+  isSoftwareGl = false,
 }: {
   exhibitionInfo: PlaqueInfo;
+  isSoftwareGl?: boolean;
 }) {
   const { gl } = useThree();
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
@@ -725,6 +1107,15 @@ export function FuturisticMinimalismDecor({
         exhibitionInfo={exhibitionInfo}
         maxAnisotropy={maxAnisotropy}
       />
+
+      {/* 6. MONUMENTAL FLOOR-TO-CEILING SPIRAL "CYANOTYPE VEIL" SCULPTURE */}
+      <CyanotypeVeilSculpture
+        isSoftwareGl={isSoftwareGl}
+        maxAnisotropy={maxAnisotropy}
+      />
+
+      {/* 7. ARCHITECTURAL "CYANOTYPE PANTONE SWATCH MATRIX" ON EAST WALL */}
+      <PantoneSwatchMatrix maxAnisotropy={maxAnisotropy} />
     </group>
   );
 }

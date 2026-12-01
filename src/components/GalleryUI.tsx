@@ -1,13 +1,22 @@
+import { MutableRefObject, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Compass,
+  Copy,
+  ExternalLink,
   Eye,
   EyeOff,
+  Film,
+  Gamepad2,
   LayoutGrid,
+  Lock,
+  Pause,
+  Play,
   Volume2,
   VolumeX,
   X,
@@ -18,7 +27,13 @@ import {
   ExhibitionMeta,
   GalleryManagerModal,
 } from './GalleryManagerModal';
-import { PresetStatusInfo, StoredAudioState } from '../storage/mediaStorage';
+import { JoystickVector, MobileJoystick } from './MobileJoystick';
+import {
+  CloudSyncStatus,
+  StoredAudioState,
+  StoredLedVideoState,
+} from '../services/galleryService';
+import { LegacyRecoveryBundle } from '../services/legacyRecovery';
 
 export interface CameraPreset {
   id: string;
@@ -29,6 +44,11 @@ export interface CameraPreset {
 }
 
 interface GalleryUIProps {
+  isAdmin: boolean;
+  adminLockAvailable: boolean;
+  visitorUrl: string;
+  onPublishLive: () => Promise<{ publishedAt: string; customArtworkCount: number }>;
+  onLockAdmin: () => void;
   entered: boolean;
   onEnter: () => void;
   exhibitionInfo: ExhibitionMeta;
@@ -57,17 +77,39 @@ interface GalleryUIProps {
   onResetArtworkSlot: (id: number | string) => void;
   onFocusArtworkFromManager: (artwork: ArtworkItem) => void;
   audioState: StoredAudioState;
-  onUploadAudioTrack: (file: File) => Promise<void>;
+  onUploadAudioTrack: (
+    file: File,
+    onProgress?: (percent: number) => void,
+  ) => Promise<void>;
   onChangeAudioVolume: (volume: number) => void;
   onUseDefaultAmbientAudio: () => void;
   onExportFullBackup: () => Promise<void>;
   onImportFullBackup: (file: File) => Promise<void>;
   onResetAllDefaults: () => Promise<void>;
-  publishStatus: PresetStatusInfo & { syncing: boolean };
-  onSyncForPublish: () => Promise<void>;
+  cloudStatus: CloudSyncStatus;
+  onSyncToSupabase: () => Promise<void>;
+  onApplyRecoveredBundle: (
+    bundle: LegacyRecoveryBundle,
+  ) => Promise<{ uploadedPhotos: number; hasAudio: boolean; hasVideo: boolean }>;
+  joystickRef: MutableRefObject<JoystickVector>;
+  showJoystick: boolean;
+  onToggleJoystick: () => void;
+  managerInitialTab?: 'artworks' | 'exhibition' | 'audio' | 'led';
+  onOpenLedManager: () => void;
+  ledVideoState: StoredLedVideoState;
+  ledFocused: boolean;
+  onDismissLedBar: () => void;
+  onUploadLedVideo: (file: File) => Promise<void>;
+  onUpdateLedVideoConfig: (patch: Partial<StoredLedVideoState>) => void;
+  onUseDefaultLedMotion: () => void;
 }
 
 export function GalleryUI({
+  isAdmin,
+  adminLockAvailable,
+  visitorUrl,
+  onPublishLive,
+  onLockAdmin,
   entered,
   onEnter,
   exhibitionInfo,
@@ -99,29 +141,130 @@ export function GalleryUI({
   onExportFullBackup,
   onImportFullBackup,
   onResetAllDefaults,
-  publishStatus,
-  onSyncForPublish,
+  cloudStatus,
+  onSyncToSupabase,
+  onApplyRecoveredBundle,
+  joystickRef,
+  showJoystick,
+  onToggleJoystick,
+  managerInitialTab = 'artworks',
+  onOpenLedManager,
+  ledVideoState,
+  ledFocused,
+  onDismissLedBar,
+  onUploadLedVideo,
+  onUpdateLedVideoConfig,
+  onUseDefaultLedMotion,
 }: GalleryUIProps) {
+  const [copiedVisitorBadge, setCopiedVisitorBadge] = useState(false);
+
+  const handleCopyVisitorBadge = () => {
+    void navigator.clipboard?.writeText(visitorUrl);
+    setCopiedVisitorBadge(true);
+    window.setTimeout(() => setCopiedVisitorBadge(false), 1800);
+  };
+
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
-      {/* Top Bar: Minimal Title + Sound & Manage Gallery Controls */}
+      {/* Top Bar: Minimal Title + Visitor / Admin Controls */}
       {entered && (
-        <header className="flex items-start justify-between gap-4 px-5 pt-4 sm:px-6 sm:pt-5">
-          <div className="pointer-events-auto border border-stone-900/10 bg-[#F8F7F4]/92 px-4 py-2.5 shadow-sm">
-            <h1 className="font-editorial text-lg font-medium tracking-tight text-stone-900 whitespace-nowrap">
-              {exhibitionInfo.title}
-            </h1>
-            <p className="text-[11px] tracking-wide text-stone-600 whitespace-nowrap">
-              {exhibitionInfo.artist} · {exhibitionInfo.subtitle}
-            </p>
+        <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <div className="pointer-events-auto max-w-full border border-stone-900/10 bg-[#F8F7F4]/92 px-3.5 py-2 shadow-sm sm:px-4 sm:py-2.5">
+              <h1 className="font-editorial truncate text-base font-medium tracking-tight text-stone-900 sm:text-lg">
+                {exhibitionInfo.title}
+              </h1>
+              <p className="truncate text-[11px] tracking-wide text-stone-600">
+                {exhibitionInfo.artist} · {exhibitionInfo.subtitle}
+              </p>
+            </div>
+
+            {/* Subtle Floating Badge in Admin Mode Only */}
+            {isAdmin && !presentationMode && (
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2 border border-[#122640]/20 bg-[#122640]/95 px-2.5 py-1 text-[10px] font-medium tracking-wider text-white shadow-sm">
+                <span className="inline-flex items-center gap-1.5 uppercase">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[#C82333]"
+                    aria-hidden="true"
+                  />
+                  <span>ADMIN DRAFT MODE</span>
+                </span>
+                <span className="text-white/30" aria-hidden="true">
+                  |
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyVisitorBadge}
+                  className="inline-flex cursor-pointer items-center gap-1 text-sky-100 underline-offset-2 hover:text-white hover:underline whitespace-nowrap"
+                >
+                  {copiedVisitorBadge ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-300" />
+                      <span>Copied Visitor Link</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy Visitor Link</span>
+                    </>
+                  )}
+                </button>
+                <span className="text-white/30" aria-hidden="true">
+                  |
+                </span>
+                <a
+                  href={visitorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sky-100 underline-offset-2 hover:text-white hover:underline whitespace-nowrap"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>Open Visitor View</span>
+                </a>
+                {adminLockAvailable && (
+                  <>
+                    <span className="text-white/30" aria-hidden="true">
+                      |
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onLockAdmin}
+                      className="inline-flex cursor-pointer items-center gap-1 text-sky-100 underline-offset-2 hover:text-white hover:underline whitespace-nowrap"
+                    >
+                      <Lock className="h-3 w-3" />
+                      <span>Lock Admin</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+            {!presentationMode && (
+              <button
+                type="button"
+                onClick={onToggleJoystick}
+                aria-label={showJoystick ? 'Hide virtual joystick' : 'Show virtual joystick'}
+                title={showJoystick ? 'Hide virtual walk joystick' : 'Show virtual walk joystick'}
+                className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 border px-2.5 py-2 text-xs font-medium shadow-sm transition-colors whitespace-nowrap shrink-0 sm:px-3 ${
+                  showJoystick
+                    ? 'border-[#0F294A] bg-[#0F294A] text-white'
+                    : 'border-stone-900/12 bg-[#F8F7F4]/92 text-stone-700 hover:bg-white hover:text-stone-950'
+                }`}
+              >
+                <Gamepad2 className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">
+                  {showJoystick ? 'Joystick On' : 'Joystick'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onToggleSound}
               aria-label={soundPlaying ? 'Mute gallery audio' : 'Play gallery audio'}
-              className={`inline-flex cursor-pointer items-center gap-1.5 border px-3 py-2 text-xs font-medium shadow-sm transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 border px-2.5 py-2 text-xs font-medium shadow-sm transition-colors whitespace-nowrap shrink-0 sm:px-3 ${
                 soundPlaying
                   ? 'border-[#0F294A] bg-[#0F294A] text-white'
                   : 'border-stone-900/12 bg-[#F8F7F4]/92 text-stone-700 hover:bg-white hover:text-stone-950'
@@ -137,7 +280,7 @@ export function GalleryUI({
               </span>
             </button>
 
-            {!presentationMode ? (
+            {isAdmin && !presentationMode && (
               <>
                 <button
                   type="button"
@@ -162,7 +305,9 @@ export function GalleryUI({
                   <span>Manage Gallery</span>
                 </button>
               </>
-            ) : (
+            )}
+
+            {isAdmin && presentationMode && (
               <button
                 type="button"
                 onClick={onTogglePresentationMode}
@@ -220,16 +365,20 @@ export function GalleryUI({
               </button>
 
               <span className="text-xs text-stone-300/75">
-                Tap floor rings or WASD to walk · Drag to look
+                Drag to look · Pinch to zoom · Joystick, WASD, or tap floor to walk
               </span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Centralized Gallery & Media Manager Modal */}
-      {entered && managerOpen && !presentationMode && (
+      {/* Centralized Gallery & Media Manager Modal (Admin Mode Only) */}
+      {isAdmin && entered && managerOpen && !presentationMode && (
         <GalleryManagerModal
+          adminLockAvailable={adminLockAvailable}
+          visitorUrl={visitorUrl}
+          onPublishLive={onPublishLive}
+          onLockAdmin={onLockAdmin}
           exhibitionInfo={exhibitionInfo}
           onUpdateExhibitionInfo={onUpdateExhibitionInfo}
           artworks={artworks}
@@ -247,11 +396,92 @@ export function GalleryUI({
           onExportFullBackup={onExportFullBackup}
           onImportFullBackup={onImportFullBackup}
           onResetAllDefaults={onResetAllDefaults}
-          publishStatus={publishStatus}
-          onSyncForPublish={onSyncForPublish}
+          cloudStatus={cloudStatus}
+          onSyncToSupabase={onSyncToSupabase}
+          onApplyRecoveredBundle={onApplyRecoveredBundle}
           onEnterPresentationView={onTogglePresentationMode}
           onClose={onCloseManager}
+          initialTab={managerInitialTab}
+          ledVideoState={ledVideoState}
+          onUploadLedVideo={onUploadLedVideo}
+          onUpdateLedVideoConfig={onUpdateLedVideoConfig}
+          onUseDefaultLedMotion={onUseDefaultLedMotion}
         />
+      )}
+
+      {/* Compact LED Video Wall Control Bar when focused in 3D */}
+      {entered && ledFocused && !managerOpen && !presentationMode && !selectedArtwork && (
+        <div
+          aria-label="LED Video Wall Controls"
+          className="pointer-events-auto fixed top-20 left-1/2 z-25 flex w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-wrap items-center justify-between gap-2.5 border border-stone-900/15 bg-[#F8F7F4]/96 px-4 py-2.5 text-xs text-stone-900 shadow-[0_14px_40px_rgba(9,21,38,0.18)]"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <Film className="h-4 w-4 shrink-0 text-[#0F294A]" />
+            <div className="min-w-0">
+              <div className="truncate font-semibold text-[#0F294A]">
+                {ledVideoState.title || 'LED Video Wall'}
+              </div>
+              <div className="truncate text-[11px] text-stone-500">
+                {ledVideoState.useCustomVideo && ledVideoState.fileName
+                  ? ledVideoState.fileName
+                  : 'Built-in Live Cyanotype Film'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onUpdateLedVideoConfig({ playing: !ledVideoState.playing })}
+              className="inline-flex cursor-pointer items-center gap-1 border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 whitespace-nowrap"
+            >
+              {ledVideoState.playing ? (
+                <>
+                  <Pause className="h-3.5 w-3.5 text-[#0F294A]" />
+                  <span>Pause</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 text-[#0F294A]" />
+                  <span>Play</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUpdateLedVideoConfig({ muted: !ledVideoState.muted })}
+              aria-label={ledVideoState.muted ? 'Unmute LED video' : 'Mute LED video'}
+              className="inline-flex cursor-pointer items-center gap-1 border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 whitespace-nowrap"
+            >
+              {ledVideoState.muted ? (
+                <VolumeX className="h-3.5 w-3.5 text-stone-500" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-[#0F294A]" />
+              )}
+              <span>{ledVideoState.muted ? 'Muted' : 'Sound'}</span>
+            </button>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onOpenLedManager}
+                className="inline-flex cursor-pointer items-center gap-1 bg-[#0F294A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D3557] whitespace-nowrap"
+              >
+                <span>Upload / Edit Video</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onDismissLedBar}
+              aria-label="Close LED bar"
+              className="cursor-pointer p-1 text-stone-500 hover:text-stone-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Editorial Exhibition Plaque Side Drawer (Opens on click-to-inspect) */}
@@ -365,9 +595,20 @@ export function GalleryUI({
         </aside>
       )}
 
+      {/* Translucent Mobile Virtual Walk Joystick (Bottom-Left) */}
+      {entered && showJoystick && !managerOpen && !presentationMode && !selectedArtwork && (
+        <div
+          className={`pointer-events-none fixed left-4 z-20 transition-all duration-200 sm:left-6 ${
+            hudCollapsed ? 'bottom-14' : 'bottom-28 sm:bottom-24'
+          }`}
+        >
+          <MobileJoystick joystickRef={joystickRef} />
+        </div>
+      )}
+
       {/* Minimalist Collapsible Bottom Viewpoint Bar */}
       {entered && !managerOpen && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex flex-col items-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex flex-col items-center px-3 sm:bottom-5 sm:px-4">
           <button
             type="button"
             onClick={onToggleHud}
@@ -389,7 +630,7 @@ export function GalleryUI({
           {!hudCollapsed && (
             <nav
               aria-label="Gallery Viewpoints"
-              className="pointer-events-auto flex max-w-[94vw] flex-col items-center gap-2 border border-stone-900/12 bg-[#F8F7F4]/95 px-3 py-2.5 shadow-[0_12px_36px_rgba(15,23,42,0.14)] sm:flex-row sm:gap-3 sm:px-4"
+              className="pointer-events-auto flex max-w-[95vw] flex-col items-center gap-2 border border-stone-900/12 bg-[#F8F7F4]/95 px-3 py-2 shadow-[0_12px_36px_rgba(15,23,42,0.14)] sm:flex-row sm:gap-3 sm:px-4 sm:py-2.5"
             >
               <div className="hidden items-center gap-1.5 pr-1 text-[11px] font-medium text-stone-500 sm:flex whitespace-nowrap">
                 <Compass className="h-3.5 w-3.5 text-[#0F294A]" />
@@ -404,7 +645,7 @@ export function GalleryUI({
                       key={preset.id}
                       type="button"
                       onClick={() => onSelectPreset(preset)}
-                      className={`cursor-pointer px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      className={`cursor-pointer px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 sm:px-3.5 sm:py-2 ${
                         active
                           ? 'bg-[#0F294A] text-white'
                           : 'bg-stone-200/70 text-stone-800 hover:bg-stone-300/80'
@@ -417,7 +658,7 @@ export function GalleryUI({
               </div>
 
               <div className="hidden border-l border-stone-300 pl-3 text-[11px] text-stone-500 lg:block whitespace-nowrap">
-                Tap floor / WASD · Drag to look · Click print
+                Tap floor / WASD · Drag to look · Pinch/Wheel zoom
               </div>
             </nav>
           )}

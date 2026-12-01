@@ -123,6 +123,9 @@ function useArtworkTexture(artwork: ArtworkItem): {
     }
 
     const img = new Image();
+    if (/^https?:\/\//i.test(activeSourceUrl)) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       if (!active) return;
       const natW = img.naturalWidth || 1000;
@@ -368,8 +371,8 @@ function WireSuspendedWallPrint({ artwork, selectedId, onSelect }: PrintProps) {
         position={[boardW / 2 + 0.19, -boardH / 2 + 0.09, 0.004]}
       />
 
-      {/* Subtle Crimson Red (#C82333) gallery collector dot on featured curved & back wall works */}
-      {[1, 3, 5, 19, 20, 21].includes(Number(artwork.id)) && (
+      {/* Subtle Crimson Red (#C82333) gallery collector dot on featured wall works */}
+      {[1, 3, 5, 19, 20, 21, 25, 27].includes(Number(artwork.id)) && (
         <mesh
           position={[boardW / 2 + 0.044, -boardH / 2 + 0.038, 0.008]}
           rotation={[Math.PI / 2, 0, 0]}

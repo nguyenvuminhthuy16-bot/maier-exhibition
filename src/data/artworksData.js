@@ -5,9 +5,9 @@ export const EXHIBITION_INFO = {
   curatorName: 'Galerie Meridian Curatorial Studio',
   mirrorQuote: 'Every blue shadow holds a memory of the sun.',
   dedication:
-    'Dedicated to the quiet hours between solstice and tide — twenty-one handmade ferric-salt prints exposed beneath open Atlantic sky.',
+    'Dedicated to the quiet hours between solstice and tide — twenty-seven handmade ferric-salt prints exposed beneath open Atlantic sky.',
   dedicationLetter:
-    'For every dawn spent rinsing coated cotton rag in cold studio trays, watching sunlight turn pale ferric salts into deep Prussian sky. This quiet room was built to hold the stillness of your craft — each suspended print, curved wall study, and back alcove triptych an enduring trace of patience, weather, and light.',
+    'For every dawn spent rinsing coated cotton rag in cold studio trays, watching sunlight turn pale ferric salts into deep Prussian sky. This quiet room was built to hold the stillness of your craft — each suspended print, curved wall study, outer perimeter study, and back alcove triptych an enduring trace of patience, weather, and light.',
   institution: 'Galerie Meridian · Pavilion II',
   dates: 'November 2026 – March 2027',
 };
@@ -27,17 +27,31 @@ export const CAMERA_PRESETS = [
   },
   {
     id: 'curved',
-    label: 'Curved LED Gallery',
+    label: 'Curved LED',
     subtitle: 'S-Curve Corridor & Recessed Illumination',
     position: [-3.9, 1.65, 2.6],
     lookAt: [0.2, 1.85, -1.6],
   },
   {
     id: 'floating',
-    label: 'Floating Installation',
+    label: 'Floating',
     subtitle: 'Suspended Cyanotype Field (10 Works)',
     position: [1.55, 1.68, 6.4],
     lookAt: [3.65, 2.15, 1.9],
+  },
+  {
+    id: 'matrix',
+    label: 'Color Matrix',
+    subtitle: 'Pantone Exposure Grid & Veil',
+    position: [3.2, 1.65, -3.8],
+    lookAt: [6.98, 2.04, -3.8],
+  },
+  {
+    id: 'ledwall',
+    label: 'Video LED',
+    subtitle: '9:16 Reel Cyanotype LED Wall',
+    position: [2.6, 1.84, -8.0],
+    lookAt: [6.96, 2.04, -8.0],
   },
   {
     id: 'alcove',
@@ -49,11 +63,12 @@ export const CAMERA_PRESETS = [
 ];
 
 /**
- * 21 distinct handmade cyanotype exhibition pieces (id: 1..21):
+ * 27 distinct handmade cyanotype exhibition pieces (id: 1..27):
  * - 1..5: Curved S-Wall (separated by vertical recessed LED strips)
  * - 6..8: Freestanding Partition Walls
  * - 9..18: 10 Ceiling-Suspended Floating Installation prints (double-sided #F8F7F4 borders)
  * - 19..21: 3 Featured Back Wall wire-suspended mounts (/images/19.jpg, /images/20.jpg, /images/21.jpg)
+ * - 22..27: 6 Outer Perimeter Wall wire-suspended mounts (/images/22.jpg .. /images/27.jpg)
  */
 export const artworksData = [
   // =========================================================================
@@ -61,7 +76,7 @@ export const artworksData = [
   // =========================================================================
   {
     id: 1,
-    pieceNumber: '01 / 21',
+    pieceNumber: '01 / 27',
     title: 'Woodland Herbarium IV (Bracken & Umbel)',
     date: 'Autumn 2026',
     series: 'Botanical Contact Studies',
@@ -78,7 +93,7 @@ export const artworksData = [
   },
   {
     id: 2,
-    pieceNumber: '02 / 21',
+    pieceNumber: '02 / 27',
     title: 'Refraction Study No. 7 (Optical Prisms)',
     date: 'Summer 2026',
     series: 'Solar Geometry',
@@ -95,7 +110,7 @@ export const artworksData = [
   },
   {
     id: 3,
-    pieceNumber: '03 / 21',
+    pieceNumber: '03 / 27',
     title: 'Atlantic Receding Tide, Dawn',
     date: 'Winter 2025',
     series: 'Littoral Horizons',
@@ -112,7 +127,7 @@ export const artworksData = [
   },
   {
     id: 4,
-    pieceNumber: '04 / 21',
+    pieceNumber: '04 / 27',
     title: 'Sargassum & Bladderwrack Drift',
     date: 'Spring 2026',
     series: 'Botanical Contact Studies',
@@ -129,7 +144,7 @@ export const artworksData = [
   },
   {
     id: 5,
-    pieceNumber: '05 / 21',
+    pieceNumber: '05 / 27',
     title: 'Winter Oak Canopy, Zenith Study',
     date: 'January 2026',
     series: 'Arboreal Silhouettes',
@@ -150,7 +165,7 @@ export const artworksData = [
   // =========================================================================
   {
     id: 6,
-    pieceNumber: '06 / 21',
+    pieceNumber: '06 / 27',
     title: 'Solstice Constellation & Aperture',
     date: 'June 2026',
     series: 'Nocturne Negatives',
@@ -167,7 +182,7 @@ export const artworksData = [
   },
   {
     id: 7,
-    pieceNumber: '07 / 21',
+    pieceNumber: '07 / 27',
     title: 'Equinox Shadow Ring II',
     date: 'September 2026',
     series: 'Solar Geometry',
@@ -184,7 +199,7 @@ export const artworksData = [
   },
   {
     id: 8,
-    pieceNumber: '08 / 21',
+    pieceNumber: '08 / 27',
     title: 'Littoral Mist & Horizon Line IV',
     date: 'October 2026',
     series: 'Littoral Horizons',
@@ -205,7 +220,7 @@ export const artworksData = [
   // =========================================================================
   {
     id: 9,
-    pieceNumber: '09 / 21',
+    pieceNumber: '09 / 27',
     title: 'Suspended Study I — Pressed Eucalyptus',
     date: 'August 2026',
     series: 'Air & Iron Installation',
@@ -230,7 +245,7 @@ export const artworksData = [
   },
   {
     id: 10,
-    pieceNumber: '10 / 21',
+    pieceNumber: '10 / 27',
     title: 'Suspended Study II — Meadow Queen Anne’s Lace',
     date: 'August 2026',
     series: 'Air & Iron Installation',
@@ -255,7 +270,7 @@ export const artworksData = [
   },
   {
     id: 11,
-    pieceNumber: '11 / 21',
+    pieceNumber: '11 / 27',
     title: 'Suspended Study III — Poppy Seed Capsules',
     date: 'July 2026',
     series: 'Air & Iron Installation',
@@ -280,7 +295,7 @@ export const artworksData = [
   },
   {
     id: 12,
-    pieceNumber: '12 / 21',
+    pieceNumber: '12 / 27',
     title: 'Suspended Study IV — Refracted Lattice',
     date: 'September 2026',
     series: 'Air & Iron Installation',
@@ -305,7 +320,7 @@ export const artworksData = [
   },
   {
     id: 13,
-    pieceNumber: '13 / 21',
+    pieceNumber: '13 / 27',
     title: 'Suspended Study V — Sea Fan Coral',
     date: 'May 2026',
     series: 'Air & Iron Installation',
@@ -330,7 +345,7 @@ export const artworksData = [
   },
   {
     id: 14,
-    pieceNumber: '14 / 21',
+    pieceNumber: '14 / 27',
     title: 'Suspended Study VI — Coastal Swell',
     date: 'June 2026',
     series: 'Air & Iron Installation',
@@ -355,7 +370,7 @@ export const artworksData = [
   },
   {
     id: 15,
-    pieceNumber: '15 / 21',
+    pieceNumber: '15 / 27',
     title: 'Suspended Study VII — Marsh Reeds',
     date: 'September 2026',
     series: 'Air & Iron Installation',
@@ -380,7 +395,7 @@ export const artworksData = [
   },
   {
     id: 16,
-    pieceNumber: '16 / 21',
+    pieceNumber: '16 / 27',
     title: 'Suspended Study VIII — Ginkgo Falling',
     date: 'October 2026',
     series: 'Air & Iron Installation',
@@ -405,7 +420,7 @@ export const artworksData = [
   },
   {
     id: 17,
-    pieceNumber: '17 / 21',
+    pieceNumber: '17 / 27',
     title: 'Suspended Study IX — Lunar Phase Matrix',
     date: 'October 2026',
     series: 'Air & Iron Installation',
@@ -430,7 +445,7 @@ export const artworksData = [
   },
   {
     id: 18,
-    pieceNumber: '18 / 21',
+    pieceNumber: '18 / 27',
     title: 'Suspended Study X — Chambered Nautilus',
     date: 'November 2026',
     series: 'Air & Iron Installation',
@@ -459,7 +474,7 @@ export const artworksData = [
   // =========================================================================
   {
     id: 19,
-    pieceNumber: '19 / 21',
+    pieceNumber: '19 / 27',
     title: 'North Sanctuary I — Tidal Herbarium',
     date: 'November 2026',
     series: 'Back Alcove Triptych',
@@ -477,7 +492,7 @@ export const artworksData = [
   },
   {
     id: 20,
-    pieceNumber: '20 / 21',
+    pieceNumber: '20 / 27',
     title: 'North Sanctuary II — Zenith Canopy Monograph',
     date: 'November 2026',
     series: 'Back Alcove Triptych',
@@ -495,7 +510,7 @@ export const artworksData = [
   },
   {
     id: 21,
-    pieceNumber: '21 / 21',
+    pieceNumber: '21 / 27',
     title: 'North Sanctuary III — Atlantic Nocturne',
     date: 'November 2026',
     series: 'Back Alcove Triptych',
@@ -510,5 +525,117 @@ export const artworksData = [
     widthM: 1.22,
     heightM: 1.56,
     placement: { kind: 'wall', position: [2.75, 1.9, -13.98], rotationY: 0 },
+  },
+
+  // =========================================================================
+  // 22–27: 6 OUTER PERIMETER WALL WIRE-MOUNTED WORKS (West & East Bays)
+  // =========================================================================
+  {
+    id: 22,
+    pieceNumber: '22 / 27',
+    title: 'West Gallery I — Salt Marsh Drift',
+    date: 'October 2026',
+    series: 'Littoral Horizons',
+    medium: 'Hand-coated cyanotype on 300gsm Arches Platine',
+    dimensionsCm: '112 × 144 cm',
+    exposureTime: '13 min coastal sun',
+    curatorialStory:
+      'Mounted along the south-west perimeter corridor opposite the sculpted mirror, estuarine tide lines and floating eelgrass ribbons trace low-water currents.',
+    motif: 'coastal_tide',
+    defaultImageUrl: '/images/22.jpg',
+    seed: 522,
+    widthM: 1.12,
+    heightM: 1.44,
+    placement: { kind: 'wall', position: [-7.0, 1.88, 6.25], rotationY: Math.PI / 2 },
+  },
+  {
+    id: 23,
+    pieceNumber: '23 / 27',
+    title: 'West Gallery II — Umbel & Silverleaf Study',
+    date: 'September 2026',
+    series: 'Botanical Contact Studies',
+    medium: 'Wet-process cyanotype contact print on cotton rag',
+    dimensionsCm: '134 × 102 cm',
+    exposureTime: '15 min direct UV',
+    curatorialStory:
+      'Placed along the quiet northern curved-wall return, wild meadow umbels and pressed honesty seed pods illuminate the matte plaster bay.',
+    motif: 'fern_umbel',
+    defaultImageUrl: '/images/23.jpg',
+    seed: 523,
+    widthM: 1.34,
+    heightM: 1.02,
+    placement: { kind: 'wall', position: [-7.0, 1.88, -2.5], rotationY: Math.PI / 2 },
+  },
+  {
+    id: 24,
+    pieceNumber: '24 / 27',
+    title: 'West Gallery III — Optical Caustic IV',
+    date: 'August 2026',
+    series: 'Solar Geometry',
+    medium: 'Double-exposure cyanotype photogram on rag paper',
+    dimensionsCm: '112 × 144 cm',
+    exposureTime: '21 min',
+    curatorialStory:
+      'Refracted sunlight through bevelled laboratory lenses leaves crisp cyan geometric rings over deep cobalt velvet-toned shadows.',
+    motif: 'prism_refraction',
+    defaultImageUrl: '/images/24.jpg',
+    seed: 524,
+    widthM: 1.12,
+    heightM: 1.44,
+    placement: { kind: 'wall', position: [-7.0, 1.88, -6.5], rotationY: Math.PI / 2 },
+  },
+  {
+    id: 25,
+    pieceNumber: '25 / 27',
+    title: 'West Alcove — Ferric Lunar Calendar',
+    date: 'November 2026',
+    series: 'Nocturne Negatives',
+    medium: 'Toned cyanotype on heavy deckle-edge rag',
+    dimensionsCm: '120 × 148 cm',
+    exposureTime: '19 min',
+    curatorialStory:
+      'Anchoring the western wing of the north alcove across from the Exhibition Colophon, twenty-eight aperture exposures chart a full tidal cycle.',
+    motif: 'lunar_phases',
+    defaultImageUrl: '/images/25.jpg',
+    seed: 525,
+    widthM: 1.2,
+    heightM: 1.48,
+    placement: { kind: 'wall', position: [-7.0, 1.88, -12.15], rotationY: Math.PI / 2 },
+  },
+  {
+    id: 26,
+    pieceNumber: '26 / 27',
+    title: 'East Gallery I — Pelagic Sea Fan IV',
+    date: 'July 2026',
+    series: 'Botanical Contact Studies',
+    medium: 'Hand-brushed cyanotype on 300gsm cotton rag',
+    dimensionsCm: '114 × 144 cm',
+    exposureTime: '14 min',
+    curatorialStory:
+      'Greeting visitors entering the eastern sculpture bay, intricate gorgonian coral lace preserves crisp paper highlights beside the spiral glass veil.',
+    motif: 'coral',
+    defaultImageUrl: '/images/26.jpg',
+    seed: 526,
+    widthM: 1.14,
+    heightM: 1.44,
+    placement: { kind: 'wall', position: [7.0, 1.88, 7.2], rotationY: -Math.PI / 2 },
+  },
+  {
+    id: 27,
+    pieceNumber: '27 / 27',
+    title: 'East Lounge — Meridian Dusk Horizon',
+    date: 'November 2026',
+    series: 'Littoral Horizons',
+    medium: 'Large-format double-coated cyanotype diptych study',
+    dimensionsCm: '142 × 104 cm',
+    exposureTime: '11 min twilight sky',
+    curatorialStory:
+      'Suspended above the sculptural Prussian velvet wave sofa, soft iron-salt horizon bands invite quiet contemplation of the floating aerial cluster.',
+    motif: 'horizon',
+    defaultImageUrl: '/images/27.jpg',
+    seed: 527,
+    widthM: 1.42,
+    heightM: 1.04,
+    placement: { kind: 'wall', position: [7.0, 2.06, 3.55], rotationY: -Math.PI / 2 },
   },
 ];
